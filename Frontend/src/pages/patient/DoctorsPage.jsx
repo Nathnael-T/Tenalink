@@ -1,152 +1,61 @@
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Stethoscope } from 'lucide-react';
 import { getDoctors } from '../../api/doctors.api';
-import { getHospitalById } from '../../api/hospitals.api';
 import ErrorAlert from '../../components/shared/ErrorAlert';
 import { PageHeader } from '../../components/shared/PageHeader';
 
 export function DoctorsPage() {
-  const [searchParams] = useSearchParams();
-  const [hospital, setHospital] = useState(null);
   const [doctors, setDoctors] = useState([]);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const hospitalId = searchParams.get('hospital');
-
   useEffect(() => {
-    let mounted = true;
+    let active = true;
+    getDoctors()
+      .then((data) => { if (active) setDoctors(Array.isArray(data) ? data : []); })
+      .catch((requestError) => { if (active) setError(requestError.message || 'Unable to load doctors.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
-    async function loadDoctors() {
-      if (!hospitalId) {
-        setHospital(null);
-        setDoctors([]);
-        setLoading(false);
-        return;
-      }
-
-      try {
-        setLoading(true);
-        setError('');
-
-        const [hospitalData, doctorsData] = await Promise.all([
-          getHospitalById(hospitalId),
-          getDoctors(hospitalId)
-        ]);
-
-        if (mounted) {
-          setHospital(hospitalData);
-          const sortedDoctors = (Array.isArray(doctorsData) ? doctorsData : []).sort(
-            (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
-          );
-          setDoctors(sortedDoctors);
-        }
-      } catch (loadError) {
-        if (mounted) {
-          setError(loadError?.message || 'Unable to load doctors.');
-          setHospital(null);
-          setDoctors([]);
-        }
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadDoctors();
-
-    return () => {
-      mounted = false;
-    };
-  }, [hospitalId]);
+  const filteredDoctors = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return doctors;
+    return doctors.filter((doctor) => [doctor.fullName, doctor.specialization, doctor.contactPhone]
+      .filter(Boolean)
+      .some((value) => value.toLowerCase().includes(query)));
+  }, [doctors, search]);
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Available Doctors"
-        subtitle={hospital ? `Doctors at ${hospital.name}` : 'Select a hospital to view available doctors.'}
-        secondaryAction={{ label: 'Back to Hospitals', to: '/patient/hospitals' }}
+    <div className="space-y-6">
+      <PageHeader title="Doctors" subtitle="Directory returned by the backend. Hospital-specific doctor assignments are not available." />
+      {error && <ErrorAlert message={error} />}
+      <input
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        placeholder="Search doctors or specialties"
+        aria-label="Search doctors"
+        className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm sm:max-w-md"
       />
-
       {loading ? (
-        <div className="flex justify-center rounded-xl border bg-white py-12">
-          <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-blue-600" />
-        </div>
-      ) : error ? (
-        <ErrorAlert message={error} />
-      ) : !hospitalId ? (
-        <div className="rounded-xl border border-dashed border-slate-200 bg-white p-10 text-center shadow-sm">
-          <h2 className="text-xl font-semibold text-slate-900">
-            No hospital selected
-          </h2>
-          <p className="mt-2 text-slate-600">
-            Choose a hospital before browsing doctors.
-          </p>
-          <Link
-            to="/patient/hospitals"
-            className="mt-6 inline-block rounded-lg bg-teal-600 px-6 py-3 text-white transition hover:bg-teal-700"
-          >
-            Browse Hospitals
-          </Link>
-        </div>
-      ) : !hospital ? (
-        <div className="rounded-xl border border-dashed border-slate-200 bg-white p-10 text-center shadow-sm">
-          <h2 className="text-xl font-semibold text-slate-900">
-            Hospital not found
-          </h2>
-          <p className="mt-2 text-slate-600">
-            The selected hospital could not be loaded.
-          </p>
-          <Link
-            to="/patient/hospitals"
-            className="mt-6 inline-block rounded-lg bg-teal-600 px-6 py-3 text-white transition hover:bg-teal-700"
-          >
-            Browse Hospitals
-          </Link>
-        </div>
-      ) : doctors.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 bg-white p-10 text-center shadow-sm">
-          <h2 className="text-xl font-semibold text-slate-900">
-            No doctors available
-          </h2>
-          <p className="mt-2 text-slate-600">
-            This hospital does not have any doctors listed yet.
-          </p>
-          <Link
-            to="/patient/hospitals"
-            className="mt-6 inline-block rounded-lg bg-teal-600 px-6 py-3 text-white transition hover:bg-teal-700"
-          >
-            Choose Another Hospital
-          </Link>
-        </div>
+        <div className="flex justify-center rounded-xl border bg-white py-12"><div className="h-10 w-10 animate-spin rounded-full border-b-2 border-blue-600" /></div>
+      ) : filteredDoctors.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-600">No doctors found.</div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {doctors.map((doctor) => (
-            <div
-              key={doctor.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-            >
-              <h2 className="text-lg font-semibold">{doctor.fullName}</h2>
-
-              <p className="mt-2 text-sm text-slate-600">{doctor.specialization}</p>
-
-              <p className="mt-2 text-sm text-slate-600">
-                Experience: {doctor.experience}
-              </p>
-
-              <p className="mt-2 text-sm text-slate-600">
-                Availability: {doctor.availability}</p>
-
-              <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-center text-sm text-slate-600">
-                Available for consultation
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {filteredDoctors.map((doctor) => (
+            <article key={doctor.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center gap-3">
+                <Stethoscope className="h-5 w-5 text-blue-600" />
+                <h2 className="font-semibold text-slate-900">{doctor.fullName}</h2>
               </div>
-            </div>
+              <p className="mt-3 text-sm text-slate-600">{doctor.specialization}</p>
+              <p className="mt-2 text-sm text-slate-500">{doctor.contactPhone}</p>
+            </article>
           ))}
         </div>
       )}
     </div>
   );
 }
-
-export default DoctorsPage;

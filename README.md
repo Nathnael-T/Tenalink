@@ -1,194 +1,73 @@
-# TenaLink - Healthcare Platform
+# TenaLink
 
-## Quick Start (Production Ready)
-
-### Prerequisites
-- Docker Desktop installed
-- Port 3000 (frontend), 8080 (API gateway), 5432 (database) available
-
-### Start Everything
-```bash
-docker compose up -d
-```
-
-**Wait 3-5 minutes** for all services to compile and start.
-
-### Check Status
-```bash
-docker compose ps
-```
-
-All services should show status `Up` and `(healthy)` or `(health: starting)`.
-
-### Access the Application
-- **Frontend**: http://localhost:3000
-- **API Gateway**: http://localhost:8080
-- **Database**: localhost:5432 (user: tenalink, password: 2001)
-
-### View Logs
-```bash
-# All services
-docker compose logs -f
-
-# Specific service
-docker compose logs -f backend
-docker compose logs -f auth-service
-docker compose logs -f frontend
-```
-
-### Stop Everything
-```bash
-docker compose down
-```
-
-### Rebuild and Clean
-```bash
-docker compose down -v
-docker system prune -f
-docker compose up -d
-```
-
----
+TenaLink is a healthcare information platform foundation for patients and authorized healthcare providers. Hospital connectivity, cross-institution patient matching, and consent policy are not implemented. Do not use this foundation with real patient data.
 
 ## Architecture
 
-### Services
-- **Gateway** (8080) - API entry point, routes to microservices
-- **Auth Service** (8081) - Authentication, JWT tokens
-- **User Service** (8082) - User profiles & management
-- **Appointment Service** (8083) - Appointment scheduling
-- **Hospital Service** (8084) - Hospital information
-- **Pharmacy Service** (8085) - Pharmacy operations
-- **Medical Records Service** (8086) - Medical history
-- **Admin Service** (8087) - Admin operations
-- **Frontend** (3000) - React Vite app (production build in Nginx)
-- **Database** (5432) - PostgreSQL
+- `Backend/` is one Maven project and one Spring Boot deployable application. Domain code lives in internal Java packages under `Backend/src/main/java/com/tenalink/`.
+- `Frontend/` is the React/Vite single-page application.
+- PostgreSQL is a separately provisioned service. Flyway runs the monolith schema migration on application startup.
 
-### Service Communication
-- Synchronous: HTTP via service names (e.g., `http://auth-service:8081`)
-- All services on same Docker network: `tenalink-network`
+The stack uses Java 21, Spring Boot 3.4.5, Maven, PostgreSQL, React, and Vite. Existing per-service databases are not imported automatically. The monolith is intended to start against a clean database until a separately reviewed data migration is prepared.
 
----
+## Requirements
 
-## Development Mode
+- Java 21 JDK
+- Maven 3.9 or later
+- Node.js 20.19+ or 22.12+ and npm (Vite's supported runtime range)
+- PostgreSQL 16 or a compatible managed PostgreSQL service
 
-### Enable Hot Reload
-Replace `Dockerfile` with `Dockerfile.dev` in docker-compose.yml for individual services:
+## Configure PostgreSQL and the backend
 
-```yaml
-backend:
-  build:
-    dockerfile: Dockerfile.dev
-  volumes:
-    - ./Backend/gateway-service/src:/app/gateway-service/src
-    - m2-cache:/root/.m2
+Provision a clean PostgreSQL database locally or through a managed provider. For local development, copy `Backend/.env.example` to `Backend/.env` and replace its placeholders. Spring Boot imports that file automatically when launched from either the repository root or `Backend/`; no manual PowerShell environment loading is needed. The real `.env` file is ignored by Git. If required datasource or JWT values are missing, startup fails with the missing property name.
+
+The backend requires `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, and `JWT_SECRET`. Keep username and password out of the JDBC URL. For Supabase, copy the host, database, username, and connection mode from the Dashboard **Connect** dialog. Use the Session Pooler on IPv4-only networks or a direct connection when the backend host supports IPv6. The connection uses SSL by default. See [Supabase PostgreSQL connection options](https://supabase.com/docs/guides/database/connecting-to-postgres).
+
+`CORS_ALLOWED_ORIGINS` defaults to the local Vite origin and should be set to the deployed frontend origin when hosted. Optional settings include `SERVER_PORT` and the datasource pool settings. `JWT_SECRET` must be a random value of at least 32 bytes for HS256 signing. Database credentials and JWT secrets belong only in the backend environment, never in Vite's `VITE_*` variables.
+
+From the repository root, start the backend directly:
+
+```powershell
+mvn -f Backend/pom.xml spring-boot:run
 ```
 
-Then:
-```bash
-docker compose up -d
-docker compose logs -f backend
+On first startup, Flyway applies `Backend/src/main/resources/db/migration` to the configured database. This is the sole active schema history. Historical per-service Flyway histories in `Backend/src/main/resources/db/legacy/` and SQL datasets under `database/` are recovery artifacts only; they are not automatically combined or imported. Back up and review any non-empty database before pointing the application at it. See [legacy database recovery materials](database/README_IMPORT.md).
+
+For a packaged backend deployment, build the executable JAR and launch it as a normal Java process under the hosting provider's process manager:
+
+```powershell
+mvn -f Backend/pom.xml clean package -DskipTests
+java -jar Backend/target/tenalink-backend-0.0.1-SNAPSHOT.jar
 ```
 
-Edit files in `./Backend/*/src` → changes sync automatically → Spring Boot restarts.
+Provide the same datasource, JWT, CORS, and port settings to that process through the host's environment or secret manager. PostgreSQL must be reachable from the backend host.
 
----
+## Run the frontend
 
-## Troubleshooting
+For local development, set `VITE_API_BASE_URL` to the backend origin and start Vite:
 
-### Services keep restarting
-Check logs: `docker compose logs <service>`
-
-Common issues:
-- Port conflicts
-- Database not healthy
-- Compilation errors
-- Missing dependencies
-
-### Database connection error
-```bash
-# Reset database
-docker compose down -v
-docker compose up -d
+```powershell
+$env:VITE_API_BASE_URL = "http://localhost:8080"
+npm --prefix Frontend run dev -- --host 0.0.0.0
 ```
 
-### Out of memory
-Increase Docker Desktop memory:
-- Settings → Resources → Memory (set to 8GB+)
+Open the URL printed by Vite, normally `http://localhost:5173`. The frontend appends `/api/v1` to `VITE_API_BASE_URL`; set the backend's `CORS_ALLOWED_ORIGINS` to the frontend's exact origin.
 
-### Rebuild a specific service
-```bash
-docker compose build --no-cache backend
-docker compose up -d backend
+For a production frontend artifact, build with the public backend URL embedded at build time, then publish `Frontend/dist` using the static hosting service of your choice:
+
+```powershell
+$env:VITE_API_BASE_URL = "https://api.example.com"
+npm --prefix Frontend run build
 ```
 
----
+The backend must allow the deployed frontend origin through `CORS_ALLOWED_ORIGINS`. The browser connects directly to the backend URL; the backend connects to PostgreSQL using `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`. No database is bundled with either application.
 
-## Deployment
+## Build and verification
 
-### Build for Production
-```bash
-# Using production Dockerfile (multi-stage builds)
-docker compose -f docker-compose.yml build
-
-# Or individually
-docker build -f ./Backend/Dockerfile -t tenalink-backend:1.0 ./Backend
-docker build -f ./Frontend/Dockerfile -t tenalink-frontend:1.0 ./Frontend
+```powershell
+mvn -f Backend/pom.xml clean test
+npm --prefix Frontend run lint
+npm --prefix Frontend run build
 ```
 
-### Push to Registry
-```bash
-docker tag tenalink-backend:1.0 your-registry/tenalink-backend:1.0
-docker push your-registry/tenalink-backend:1.0
-```
-
-### Environment Variables
-Create `.env` file for production:
-```env
-DB_HOST=prod-postgres
-DB_USER=tenalink
-DB_PASSWORD=your-secure-password
-JWT_SECRET=your-jwt-secret
-CORS_ORIGINS=https://yourdomain.com
-```
-
-Then modify docker-compose.yml to use `.env`:
-```yaml
-postgres:
-  environment:
-    - POSTGRES_PASSWORD=${DB_PASSWORD}
-```
-
----
-
-## API Usage
-
-### Login
-```bash
-curl -X POST http://localhost:8080/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"test@example.com","password":"password123"}'
-```
-
-### Get Token (Bearer)
-Add `Authorization: Bearer <token>` header to all requests.
-
----
-
-## Next Steps
-
-1. ✅ **All services running** - Start here
-2. **Configure database** - Add schema migrations (Flyway)
-3. **Add test data** - Populate initial data
-4. **Enable authentication** - Full JWT flow
-5. **Deploy** - Push to cloud (AWS, GCP, Azure)
-6. **Monitor** - Add logging, metrics, alerts
-
----
-
-## Support
-
-For issues, check:
-- `docker compose logs` for error messages
-- Individual service logs for compilation/runtime errors
-- Database connectivity with `docker exec tenalink-postgres psql -U tenalink -c "SELECT 1;"`
+The repository currently has no automated backend test sources. Provider access to patient records remains denied until an explicit authorization and consent relationship is implemented and tested. See [implementation status](docs/IMPLEMENTATION_STATUS.md) for current limits and data migration notes.

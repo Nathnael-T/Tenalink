@@ -60,7 +60,7 @@ export function SuperAdminAuditLogsPage() {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">System Audit Logs</h1>
-          <p className="mt-2 text-slate-600">Cross-service audit trail for all platform actions.</p>
+          <p className="mt-2 text-slate-600">Recorded platform audit events.</p>
         </div>
         <SkeletonTable rows={6} cols={5} />
       </div>
@@ -72,7 +72,7 @@ export function SuperAdminAuditLogsPage() {
       <div>
         <h1 className="text-3xl font-bold text-slate-900">System Audit Logs</h1>
         <p className="mt-2 text-slate-600">
-          Cross-service audit trail for all platform actions.
+          Recorded platform audit events.
         </p>
       </div>
 

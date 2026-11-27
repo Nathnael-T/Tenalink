@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FiAlertCircle, FiEye, FiEyeOff } from 'react-icons/fi';
 
 import { useAuth } from '../../app/providers/AuthContext';
-import { ROLES } from '../../constants/roles';
+import { getDashboardRoute } from '../../constants/roles';
 
 import { Logo } from '../../components/shared/Logo';
 import { Button } from '../../components/ui/Button';
@@ -39,22 +39,7 @@ export function LoginPage() {
         return;
       }
 
-      switch (user.role) {
-        case ROLES.DOCTOR:
-          navigate('/doctor/dashboard');
-          break;
-
-        case ROLES.HOSPITAL_ADMIN:
-          navigate('/admin/dashboard');
-          break;
-
-        case ROLES.SUPER_ADMIN:
-          navigate('/super-admin/dashboard');
-          break;
-
-        default:
-          navigate('/patient/dashboard');
-      }
+      navigate(getDashboardRoute(user.role), { replace: true });
     } catch (err) {
       console.error(err);
 
@@ -169,24 +154,6 @@ export function LoginPage() {
             </p>
           </div>
 
-          <div className="mt-8 border-t pt-6">
-            <p className="text-xs text-neutral-500 text-center">
-              Demo Accounts
-            </p>              <div className="mt-3 text-xs text-neutral-600 space-y-1">
-              <div>
-                Admin: admin1@tenalink.com / admin123
-              </div>
-              <div>
-                Doctor: doctor1@tenalink.com / doctor123
-              </div>
-              <div>
-                Patient: patient1@tenalink.com / patient123
-              </div>
-              <div>
-                Super Admin: super@tenalink.com / super123
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>

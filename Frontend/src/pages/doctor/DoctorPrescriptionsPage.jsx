@@ -3,7 +3,7 @@ import { useAuth } from '../../app/providers/AuthContext';
 import { Pill } from 'lucide-react';
 import ErrorAlert from '../../components/shared/ErrorAlert';
 import EmptyState from '../../components/shared/EmptyState';
-import apiClient from '../../api/apiClient';
+import { getPrescriptionsForDoctor } from '../../api/prescriptions.api';
 
 export function DoctorPrescriptionsPage() {
   const { doctorId } = useAuth();
@@ -25,9 +25,9 @@ export function DoctorPrescriptionsPage() {
       try {
         setLoading(true);
         setError('');
-        const response = await apiClient.get(`/prescriptions/doctor/${encodeURIComponent(doctorId)}`);
-        const sortedData = (Array.isArray(response.data) ? response.data : []).sort(
-          (a, b) => new Date(b.prescribedAt || b.createdAt || 0) - new Date(a.prescribedAt || a.createdAt || 0)
+        const data = await getPrescriptionsForDoctor(doctorId);
+        const sortedData = (Array.isArray(data) ? data : []).sort(
+          (a, b) => new Date(b.prescribedAt || 0) - new Date(a.prescribedAt || 0)
         );
         if (mounted) setPrescriptions(sortedData);
       } catch (loadError) {
@@ -47,7 +47,7 @@ export function DoctorPrescriptionsPage() {
         </p>
         <h1 className="mt-2 text-3xl font-bold text-slate-900">Prescriptions</h1>
         <p className="mt-2 text-slate-600">
-          View prescriptions you have issued to patients.
+          View prescriptions associated with your doctor account.
         </p>
       </div>
 

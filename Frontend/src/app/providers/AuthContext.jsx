@@ -1,10 +1,17 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { saveUser } from '../../utils/savedUsers';
 import { authApi } from '../../api/auth.api';
 import { ROLES } from '../../constants/roles';
 
 const AUTH_STORAGE_KEY = 'authState';
 const AuthContext = createContext(null);
+
+function persistAuthState(state) {
+  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(state));
+}
+
+function clearAuthState() {
+  localStorage.removeItem(AUTH_STORAGE_KEY);
+}
 
 const normalizeRole = (role) => {
   let value = String(role || '').toLowerCase().trim();
@@ -33,9 +40,7 @@ const normalizeRole = (role) => {
 
 const getInitialAuthState = () => {
   try {
-    const saved =
-      localStorage.getItem(AUTH_STORAGE_KEY) ||
-      localStorage.getItem('session');
+    const saved = localStorage.getItem(AUTH_STORAGE_KEY);
     if (!saved) {
       return null;
     }
@@ -52,53 +57,36 @@ const getInitialAuthState = () => {
 };
 
 export function AuthProvider({ children }) {
-  const initialAuthState = getInitialAuthState();
-  const initialContextLoading =
-    initialAuthState?.token &&
-    initialAuthState?.patientId == null &&
-    initialAuthState?.doctorId == null &&
-    initialAuthState?.adminId == null;
-
+  const [initialAuthState] = useState(getInitialAuthState);
   const [authState, setAuthState] = useState(initialAuthState);
-  const [isLoading, setIsLoading] = useState(initialContextLoading);
-
-  const persistAuthState = (state) => {
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(state));
-  };
-
-  // On mount, if we have a token but no patientId/doctorId, fetch context
-  const shouldFetchContext =
-    authState?.token &&
-    authState?.patientId == null &&
-    authState?.doctorId == null &&
-    authState?.adminId == null;
+  const [isLoading, setIsLoading] = useState(() => Boolean(initialAuthState?.token));
 
   useEffect(() => {
-    const fetchContext = async () => {
-      if (!shouldFetchContext) {
-        return;
-      }
+    if (!initialAuthState?.token) return undefined;
 
-      setIsLoading(true);
-      try {
-        const ctx = await authApi.getMe();
-        const updatedState = {
-          ...authState,
-          patientId: ctx.patientId || null,
-          doctorId: ctx.doctorId || null,
-          adminId: ctx.adminId || null,
+    let active = true;
+    authApi.getMe()
+      .then((context) => {
+        if (!active) return;
+        const restoredState = {
+          ...initialAuthState,
+          patientId: context.patientId || null,
+          doctorId: context.doctorId || null,
+          adminId: context.adminId || null,
         };
-        persistAuthState(updatedState);
-        setAuthState(updatedState);
-      } catch (error) {
-        console.warn('Failed to fetch identity context:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+        persistAuthState(restoredState);
+        setAuthState(restoredState);
+      })
+      .catch(() => {
+        clearAuthState();
+        if (active) setAuthState(null);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
 
-    fetchContext();
-  }, [shouldFetchContext, authState]);
+    return () => { active = false; };
+  }, [initialAuthState]);
 
   const signIn = async (identifier, password) => {
     setIsLoading(true);
@@ -106,37 +94,26 @@ export function AuthProvider({ children }) {
     try {
       const trimmedIdentifier = identifier.trim();
 
-      // Step 1: Login
       const loginResponse = await authApi.login({
         identifier: trimmedIdentifier,
         password,
       });
 
-      // Step 2: Fetch full identity context
-      let patientId = null;
-      let doctorId = null;
-      let adminId = null;
-
-      try {
-        // Temporarily store token so apiClient can use it
-        const tempState = {
-          token: loginResponse.token,
-          userId: loginResponse.userId,
-          role: normalizeRole(loginResponse.role),
-        };
-        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(tempState));
-
-        const ctx = await authApi.getMe();
-        patientId = ctx.patientId || null;
-        doctorId = ctx.doctorId || null;
-        adminId = ctx.adminId || null;
-      } catch (ctxError) {
-        console.warn('Failed to fetch identity context after login:', ctxError);
-      }
-
       const normalizedRole = normalizeRole(loginResponse.role);
+      const temporaryState = {
+        token: loginResponse.token,
+        userId: loginResponse.userId,
+        role: normalizedRole,
+      };
+      persistAuthState(temporaryState);
+
+      const context = await authApi.getMe();
+      const patientId = context.patientId || null;
+      const doctorId = context.doctorId || null;
+      const adminId = context.adminId || null;
 
       const newAuthState = {
+        ...temporaryState,
         token: loginResponse.token,
         userId: loginResponse.userId,
         role: normalizedRole,
@@ -150,16 +127,6 @@ export function AuthProvider({ children }) {
       persistAuthState(newAuthState);
       setAuthState(newAuthState);
 
-      if (newAuthState.email) {
-        saveUser({
-          id: loginResponse.userId,
-          email: newAuthState.email,
-          name: '',
-          faydaId: trimmedIdentifier.includes('@') ? '' : trimmedIdentifier,
-          lastLogin: new Date().toISOString(),
-        });
-      }
-
       return {
         error: null,
         user: {
@@ -171,6 +138,8 @@ export function AuthProvider({ children }) {
         },
       };
     } catch (error) {
+      clearAuthState();
+      setAuthState(null);
       return { error };
     } finally {
       setIsLoading(false);
@@ -178,9 +147,9 @@ export function AuthProvider({ children }) {
   };
 
   const signOut = async () => {
-    localStorage.removeItem(AUTH_STORAGE_KEY);
-    localStorage.removeItem('session');
+    clearAuthState();
     setAuthState(null);
+    setIsLoading(false);
   };
 
   // Computed user object for backward compatibility

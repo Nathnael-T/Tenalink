@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Building2,
-  Plus,
   Phone,
-  MapPin,
   Clock,
   ShieldCheck,
   Ambulance,
-  Pencil,
   Trash2
 } from 'lucide-react';
 import { getHospitals, createHospital, deleteHospital as apiDeleteHospital } from '../../api/hospitals.api';
@@ -34,7 +31,7 @@ export function SuperAdminHospitalsPage() {
       setLoading(true);
       setError('');
       const data = await getHospitals();
-      setHospitals(Array.isArray(data?.content) ? data.content : (Array.isArray(data) ? data : []));
+      setHospitals(data.content || []);
     } catch (err) {
       setError(err?.message || 'Failed to load hospitals');
     } finally {
@@ -49,7 +46,7 @@ export function SuperAdminHospitalsPage() {
         setLoading(true);
         setError('');
         const data = await getHospitals();
-        if (mounted) setHospitals(Array.isArray(data?.content) ? data.content : (Array.isArray(data) ? data : []));
+        if (mounted) setHospitals(data.content || []);
       } catch (err) {
         if (mounted) setError(err?.message || 'Failed to load hospitals');
       } finally {
@@ -67,7 +64,6 @@ export function SuperAdminHospitalsPage() {
       : 0;
     return {
       total: hospitals.length,
-      active: hospitals.length,
       icu: icuHospitals.length,
       ambulance: ambulanceHospitals.length,
       averageWait
@@ -135,9 +131,8 @@ export function SuperAdminHospitalsPage() {
       )}
 
       {/* Stats */}
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         <StatCard title="Hospitals" value={stats.total} icon={Building2} />
-        <StatCard title="Active" value={stats.active} icon={ShieldCheck} />
         <StatCard title="ICU Available" value={stats.icu} icon={ShieldCheck} />
         <StatCard title="Ambulance Access" value={stats.ambulance} icon={Ambulance} />
         <StatCard title="Avg Wait" value={`${stats.averageWait}m`} icon={Clock} />
@@ -189,13 +184,10 @@ export function SuperAdminHospitalsPage() {
           <div key={hospital.id} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-start justify-between">
               <h3 className="text-lg font-bold text-slate-900">{hospital.name}</h3>
-              <span className="rounded-full bg-green-100 text-green-700 px-3 py-1 text-xs font-semibold">
-                Active
-              </span>
             </div>
             <div className="mt-4 space-y-2 text-sm text-slate-600">
               <div className="flex items-center gap-2">
-                <MapPin size={14} />
+                <Building2 size={14} />
                 {hospital.address || '—'}
               </div>
               <div className="flex items-center gap-2">
@@ -208,9 +200,6 @@ export function SuperAdminHospitalsPage() {
               </div>
             </div>
             <div className="mt-5 flex gap-2">
-              <button className="rounded-lg bg-blue-600 px-3 py-2 text-white">
-                <Pencil size={16} />
-              </button>
               <button
                 onClick={() => handleDeleteHospital(hospital.id)}
                 className="rounded-lg bg-red-600 px-3 py-2 text-white"

@@ -1,13 +1,10 @@
-import { TimelineSearchProvider } from '../../context/TimelineSearchContext';
-import { PatientTimelineExperience } from '../../features/timeline/components/PatientTimelineExperience';
+import { PatientTimelineExperience } from '../../components/timeline/PatientTimelineExperience';
 import { useAuth } from '../../app/providers/AuthContext';
 
 export function PatientTimelinePage() {
   const { patientId } = useAuth();
 
   return (
-    <TimelineSearchProvider>
-      <PatientTimelineExperience view="patient" patientId={patientId} />
-    </TimelineSearchProvider>
+    <PatientTimelineExperience view="patient" patientId={patientId} />
   );
 }

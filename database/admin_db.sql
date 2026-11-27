@@ -61,7 +61,6 @@ INSERT INTO system_config (id, config_key, config_value, description, updated_at
 ('cfg-002', 'platform.max-upload-size', '10485760', 'Max file upload size in bytes (10MB)', '2025-10-02 12:00:00+03'),
 ('cfg-003', 'platform.maintenance-mode', 'false', 'Whether the platform is in maintenance mode', '2025-10-03 12:00:00+03'),
 ('cfg-004', 'platform.registration-enabled', 'true', 'Whether new user registration is enabled', '2025-10-04 12:00:00+03'),
-('cfg-005', 'platform.care-booking-enabled', 'true', 'Whether patients can request care services', '2025-10-05 12:00:00+03'),
 ('cfg-006', 'platform.notification-email-enabled', 'false', 'Whether email notifications are sent', '2025-10-06 12:00:00+03'),
 ('cfg-007', 'platform.default-timezone', 'Africa/Addis_Ababa', 'Default timezone for the platform', '2025-10-07 12:00:00+03'),
 ('cfg-008', 'platform.support-email', 'support@tenalink.com', 'Platform support contact email', '2025-10-08 12:00:00+03');

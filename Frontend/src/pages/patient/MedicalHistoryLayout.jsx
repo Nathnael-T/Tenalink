@@ -2,9 +2,8 @@
 
 import { NavLink, Outlet } from 'react-router-dom';
 import { Activity, FileText, FileStack, Pill } from 'lucide-react';
-import TimelineSearchBar from '../../features/timeline/components/TimelineSearchBar';
-import TimelineFilterBar from '../../features/timeline/components/TimelineFilterBar';
-import { TimelineSearchProvider } from '../../context/TimelineSearchContext';
+import TimelineSearchBar from '../../components/timeline/TimelineSearchBar';
+import TimelineFilterBar from '../../components/timeline/TimelineFilterBar';
 
 const tabs = [
   { to: '/patient/history/timeline', label: 'Timeline', icon: Activity },
@@ -15,7 +14,6 @@ const tabs = [
 
 export default function MedicalHistoryLayout() {
   return (
-    <TimelineSearchProvider>
       <div className="space-y-6">
       <div className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 p-8 text-white">
           <div className="flex items-center justify-between">
@@ -56,7 +54,6 @@ export default function MedicalHistoryLayout() {
 
         <Outlet />
       </div>
-    </TimelineSearchProvider>
   );
 }
 

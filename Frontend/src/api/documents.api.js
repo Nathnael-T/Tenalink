@@ -10,7 +10,3 @@ export function getDocuments(patientId) {
     .get(`/records/patient/${encodeURIComponent(patientId)}/documents`)
     .then((response) => response.data);
 }
-
-export const documentsApi = {
-  getAll: getDocuments
-};

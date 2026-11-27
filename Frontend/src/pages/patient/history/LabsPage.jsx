@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FlaskConical } from 'lucide-react';
 import { useAuth } from '../../../app/providers/AuthContext';
-import { useTimelineSearch } from '../../../context/TimelineSearchContext';
+import { useTimelineSearch } from '../../../app/providers/TimelineSearchContext';
 import { getTimelineEvents } from '../../../api/timeline.api';
 import EmptyState from '../../../components/shared/EmptyState';
 import ErrorAlert from '../../../components/shared/ErrorAlert';

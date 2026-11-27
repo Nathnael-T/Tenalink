@@ -8,32 +8,32 @@ import { PageHeader } from '../../components/shared/PageHeader';
 
 function normalizeProfile(profile) {
   return {
-    firstName: profile?.firstName || profile?.first_name || profile?.full_name || '',
-    lastName: profile?.lastName || profile?.last_name || '',
-    email: profile?.email || profile?.emailAddress || '',
-    phoneNumber:
-      profile?.phoneNumber || profile?.phone || profile?.phone_number || '',
-    dateOfBirth:
-      profile?.dateOfBirth || profile?.date_of_birth || '',
+    fullName: profile?.fullName || '',
+    faydaId: profile?.faydaId || '',
+    contactPhone: profile?.contactPhone || '',
+    dateOfBirth: profile?.dateOfBirth || '',
     gender: profile?.gender || '',
-    bloodType: profile?.bloodType || profile?.blood_type || ''
+    bloodType: profile?.bloodType || '',
+    allergies: profile?.allergies || '',
+    chronicConditions: profile?.chronicConditions || '',
   };
 }
 
 export function ProfilePage() {
   const { user, patientId } = useAuth();
   const [loading, setLoading] = useState(true);
-  const [, setSaving] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [form, setForm] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phoneNumber: '',
+    fullName: '',
+    faydaId: '',
+    contactPhone: '',
     dateOfBirth: '',
     gender: '',
-    bloodType: ''
+    bloodType: '',
+    allergies: '',
+    chronicConditions: '',
   });
 
   useEffect(() => {
@@ -100,13 +100,14 @@ export function ProfilePage() {
 
     try {
       await patientApi.updateProfile(patientId, {
-        firstName: form.firstName,
-        lastName: form.lastName,
-        email: form.email,
-        phoneNumber: form.phoneNumber,
+        fullName: form.fullName,
+        faydaId: form.faydaId,
+        contactPhone: form.contactPhone,
         dateOfBirth: form.dateOfBirth,
         gender: form.gender,
-        bloodType: form.bloodType
+        bloodType: form.bloodType,
+        allergies: form.allergies,
+        chronicConditions: form.chronicConditions,
       });
       setSuccess('Profile saved successfully.');
     } catch (saveError) {
@@ -145,19 +146,24 @@ export function ProfilePage() {
         className="grid gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
       >
         <div className="grid gap-4 md:grid-cols-2">
-          <InputField label="First Name" value={form.firstName} onChange={handleChange('firstName')} />
-          <InputField label="Last Name" value={form.lastName} onChange={handleChange('lastName')} />
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <InputField type="email" label="Email" value={form.email} onChange={handleChange('email')} />
-          <InputField label="Phone Number" value={form.phoneNumber} onChange={handleChange('phoneNumber')} />
+          <InputField label="Full Name" value={form.fullName} onChange={handleChange('fullName')} />
+          <InputField label="Fayda ID" value={form.faydaId} onChange={handleChange('faydaId')} />
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
+          <InputField label="Phone Number" value={form.contactPhone} onChange={handleChange('contactPhone')} />
           <InputField type="date" label="Date of Birth" value={form.dateOfBirth} onChange={handleChange('dateOfBirth')} />
           <InputField label="Gender" value={form.gender} onChange={handleChange('gender')} />
           <InputField label="Blood Type" value={form.bloodType} onChange={handleChange('bloodType')} />
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <TextField label="Allergies" value={form.allergies} onChange={handleChange('allergies')} />
+          <TextField label="Chronic Conditions" value={form.chronicConditions} onChange={handleChange('chronicConditions')} />
+        </div>
+        <div className="flex justify-end">
+          <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+            {saving ? 'Saving…' : 'Save profile'}
+          </button>
         </div>
       </form>
     </div>
@@ -172,9 +178,17 @@ function InputField({ label, value, onChange, type = 'text' }) {
         type={type}
         value={value}
         onChange={onChange}
-        readOnly
-        className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
+        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
       />
+    </label>
+  );
+}
+
+function TextField({ label, value, onChange }) {
+  return (
+    <label className="block">
+      <span className="text-sm font-medium text-slate-700">{label}</span>
+      <textarea value={value} onChange={onChange} rows={3} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100" />
     </label>
   );
 }

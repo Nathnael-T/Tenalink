@@ -1,25 +1,9 @@
-# TenaLink Backend Architecture
+# Backend architecture
 
-TenaLink uses domain-oriented microservices with Onion Architecture inside each service.
+The backend is one Maven project at `Backend/pom.xml`, one Spring Boot application, and one deployable JAR. The sole application entry point is `src/main/java/com/tenalink/TenaLinkApplication.java`.
 
-## Dependency Rule
+Domain code is organized under `src/main/java/com/tenalink/`: `auth`, `user`, `medicalrecords`, `hospital`, `pharmacy`, and `admin`, with shared `config` and `security` packages. Flyway's active canonical schema is `src/main/resources/db/migration`; `application.yml` configures the one PostgreSQL datasource.
 
-Dependencies point inward only:
+Historical service migrations are preserved under `src/main/resources/db/legacy/` and are not scanned by Flyway. The old service SQL import datasets remain under the repository's `database/` folder. Neither is an automatic data migration. The gateway folder is outside the backend Maven project and is not part of the runtime; its pre-existing YAML is retained.
 
-- Presentation depends on Application.
-- Infrastructure depends on Application and Domain.
-- Application depends on Domain.
-- Domain depends on no framework or outer layer.
-
-Controllers call use case interfaces. Application services coordinate operations through domain repository contracts. Infrastructure provides JPA, JWT, configuration, and persistence adapters.
-
-## Services
-
-- `gateway-service`
-- `auth-service`
-- `user-service`
-- `medical-records-service`
-- `pharmacy-service`
-- `admin-service`
-
-The Medical Records service is the core business domain. `MedicalEvent` is append-only, and timeline immutability is enforced in the domain model rather than persistence code.
+See [root setup](../README.md), [API notes](API.md), and [implementation status](../docs/IMPLEMENTATION_STATUS.md).

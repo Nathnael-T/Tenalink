@@ -32,7 +32,7 @@ export function SuperAdminDashboardPage() {
         ]);
         if (!mounted) return;
         if (statsData.status === 'fulfilled' && statsData.value) setStats(statsData.value);
-        if (logsData.status === 'fulfilled' && Array.isArray(logsData.value)) setRecentLogs(logsData.value.slice(0, 5));
+        if (logsData.status === 'fulfilled' && Array.isArray(logsData.value?.content)) setRecentLogs(logsData.value.content.slice(0, 5));
       } catch (loadError) {
         if (mounted) setError(loadError?.message || 'Failed to load dashboard data.');
       } finally {
@@ -101,12 +101,12 @@ export function SuperAdminDashboardPage() {
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-xl font-bold text-slate-900">Recent Audit Activity</h2>
+          <h2 className="text-xl font-bold text-slate-900">Recent Audit Activity</h2>
         <div className="mt-4 space-y-3">
           {recentLogs.length === 0 ? (
             <EmptyState
               title="No audit activity"
-              description="Cross-service audit logs will appear here as actions are recorded."
+              description="Audit logs will appear here as actions are recorded."
               icon={FileText}
             />
           ) : (

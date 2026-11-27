@@ -8,7 +8,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { PatientDashboardWidget } from '../../features/patient/components/PatientDashboardWidget';
+import { PatientDashboardWidget } from '../../components/shared/PatientDashboardWidget';
 import { useAuth } from '../../app/providers/AuthContext';
 import { patientApi } from '../../api/patient.api';
 import { getTimelineEvents } from '../../api/timeline.api';
@@ -85,7 +85,7 @@ const allergies = useMemo(() => {
 
 const conditions = useMemo(() => {
   if (!profile) return null;
-  return normalizeList(profile.conditions || profile.chronic_conditions);
+  return normalizeList(profile.chronicConditions || profile.chronic_conditions);
 }, [profile]);
 
 
@@ -148,7 +148,7 @@ const conditions = useMemo(() => {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="mt-2 text-3xl font-bold">
-              Good Morning
+              Your health dashboard
             </h1>
             <p className="mt-3 max-w-2xl text-teal-50">
               Here's your healthcare summary for today.
@@ -289,12 +289,10 @@ const conditions = useMemo(() => {
                     </p>
                   </div>
                   <span className="rounded-full bg-white px-3 py-1 text-xs text-slate-500 shadow-sm">
-                    {new Date(event.occurredAt || event.date || new Date()).toLocaleDateString()}
+                    {event.occurredAt ? new Date(event.occurredAt).toLocaleDateString() : 'Date unavailable'}
                   </span>
                 </div>
-                <p className="mt-2 text-sm text-slate-600">
-                  {event.summary || event.notes || 'No additional details available.'}
-                </p>
+                {event.summary && <p className="mt-2 text-sm text-slate-600">{event.summary}</p>}
               </article>
             ))
           ) : (
@@ -308,17 +306,14 @@ const conditions = useMemo(() => {
       </PatientDashboardWidget>
 
       {/* ACTIVE CONDITIONS */}
-      {profile && (Array.isArray(profile.conditions) ? profile.conditions : profile.chronic_conditions || []).length > 0 && (
+      {conditions?.length > 0 && (
         <PatientDashboardWidget
           title="Active Conditions"
           description="Conditions we're monitoring."
         >
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <ul className="space-y-2 text-sm text-slate-600">
-              {(Array.isArray(profile.conditions)
-                ? profile.conditions
-                : profile.chronic_conditions || [])
-                .map((condition) => (
+              {conditions.map((condition) => (
                   <li key={condition} className="flex items-center gap-2">
                     <Activity className="h-4 w-4 text-teal-700" />
                     {condition}

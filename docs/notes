@@ -46,7 +46,7 @@ README.md
 Findings documented (not assumed)
 8 microservices on ports 8080–8088 (8084 unused), 7 PostgreSQL databases
 38 REST endpoints from actual controllers (corrects outdated Backend/API.md)
-No tests, Docker, or CI/CD in the repo
+No automated tests or CI/CD workflow in the repo
 Security gap: all services use permitAll(); only auth-service parses JWT
 Register page uses localStorage only — backend POST /auth/register is not called
 Doctor approve/reject is UI-only; no status update endpoint

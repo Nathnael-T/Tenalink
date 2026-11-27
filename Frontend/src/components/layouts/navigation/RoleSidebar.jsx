@@ -5,7 +5,6 @@ import {
   FileClock,
   LayoutDashboard,
   LogOut,
-  Stethoscope,
   User,
   Users,
   X
@@ -18,7 +17,7 @@ import { ROLES } from '../../../constants/roles';
 const navItemsByRole = {
   [ROLES.DOCTOR]: [
     { label: 'Dashboard', path: '/doctor/dashboard', icon: LayoutDashboard },
-    { label: 'Patients', path: '/doctor/patients', icon: Users }
+    { label: 'My Prescriptions', path: '/doctor/prescriptions', icon: ClipboardList }
   ],
   [ROLES.PATIENT]: [
     { label: 'Dashboard', path: '/patient/dashboard', icon: LayoutDashboard },
@@ -26,11 +25,7 @@ const navItemsByRole = {
     { label: 'Profile', path: '/patient/profile', icon: User }
   ],
   [ROLES.HOSPITAL_ADMIN]: [
-    { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
-    { label: 'Doctors', path: '/admin/doctors', icon: Stethoscope },
-    { label: 'Patients', path: '/admin/patients', icon: Users },
-    { label: 'Audit Logs', path: '/admin/audit-logs', icon: FileClock },
-    { label: 'System Settings', path: '/admin/settings', icon: ClipboardList }
+    { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard }
   ],
   [ROLES.SUPER_ADMIN]: [
     { label: 'Dashboard', path: '/super-admin/dashboard', icon: LayoutDashboard },
@@ -53,7 +48,7 @@ export function RoleSidebar({
 
   const handleLogout = async () => {
     await signOut();
-    navigate('/login');
+    navigate('/', { replace: true });
   };
 
   return (

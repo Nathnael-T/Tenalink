@@ -38,7 +38,7 @@ export function SuperAdminHospitalAdminsPage() {
     <div className="space-y-8">
       <PageHeader
         title="Hospital Admins"
-        subtitle="Manage hospital administrator accounts across the platform."
+        subtitle="View hospital administrator accounts returned by the backend."
       />
 
       {error && <ErrorAlert message={error} onRetry={() => window.location.reload()} />}
